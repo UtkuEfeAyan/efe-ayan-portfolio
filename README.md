@@ -8,14 +8,12 @@ Minimal neon portfolio inspired by a clean Home → Technologies → Featured Pr
 |------|-------------|
 | `/` | Home - portrait, title, tech logos, featured projects |
 | `/about/` | About Me |
-| `/projects/` | Polished / team game projects |
-| `/minis/` | Prototypes, shaders, TouchDesigner, audio sketches |
-| `/toys/` | Live Toys - embeds **Voices of Void** conlang generator |
+| `/projects/` | Main work: Distribute Those Cats, camera installation, evolutionary fish tank |
+| `/minis/` | Playable games |
+| `/lab/` | Language generator, TouchDesigner, map generator, circle generator, Whirlpool Sun |
 | `/contact/` | Contact form |
 
-## Live Toys
-
-The language generator is vendored from [VoicesOfVoid](https://github.com/UtkuEfeAyan/VoicesOfVoid) into `toys/voices-of-void/`.
+`/games/` redirects to Minis. `/toys/` redirects to Lab. The language generator is still vendored from [VoicesOfVoid](https://github.com/UtkuEfeAyan/VoicesOfVoid) into `toys/voices-of-void/`.
 
 ## Run locally
 

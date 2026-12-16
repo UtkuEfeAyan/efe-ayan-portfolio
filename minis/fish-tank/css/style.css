@@ -139,7 +139,10 @@ input[type=range]::-ms-thumb {
 
 
 /* Text input */
+.control-panel input[type="text"],
 .seed-container input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   font-size: 15px;
   border: 2px solid #deb887;
@@ -160,7 +163,9 @@ input[type=range]::-ms-thumb {
 .spawn-button {
   background: linear-gradient(to top, #deb887, #f6dcb8);
   color: #5a2d00;
-  margin-left: 55px;
+  margin-left: 0;
+  width: 100%;
+  box-sizing: border-box;
   border: 2px solid #7c4a03;
   padding: 12px 20px;
   border-radius: 10px;
@@ -174,7 +179,8 @@ input[type=range]::-ms-thumb {
   background: linear-gradient(to top, #deb887, #f6dcb8);
   color: #5a2d00;
   border: 2px solid #7c4a03;
-  
+  width: 100%;
+  box-sizing: border-box;
   padding: 12px 20px;
   border-radius: 10px;
   cursor: pointer;
@@ -182,7 +188,6 @@ input[type=range]::-ms-thumb {
   font-weight: bold;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
   transition: all 0.2s ease;
-
 }
 
 

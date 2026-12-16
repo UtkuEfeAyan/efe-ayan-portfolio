@@ -1,64 +1,75 @@
-//sidepanel.js
+// sidepanel.js
 class SidePanel {
-  constructor(x, y, w, h) {
-    this.x = x;
+  constructor(x, y, w) {
+    this.x = x; // horizontal center
     this.y = y;
     this.w = w;
-    this.originalH  = h;          // collapsed height
-    this.expandedH  = h + 300;    // height when fish selected
-    this.currentH   = h;          // height actually drawn 
+    this.currentH = 118;
+  }
+
+  targetHeight(fish) {
+    if (!fish) return 118;
+    return Math.min(72 + 12 * 26 + 16, height - this.y - 12);
   }
 
   display(fish) {
-    const targetH = fish ? this.expandedH : this.originalH;
+    const targetH = this.targetHeight(fish);
+    this.currentH = lerp(this.currentH, targetH, 0.18);
 
-    this.currentH = lerp(this.currentH, targetH, 0.15);
+    const left = this.x - this.w / 2;
+    const top = this.y;
 
     push();
-    const bgAlpha = fish ? 245 : 80;
-    fill(255, 240, 210, bgAlpha);
-    stroke(120, 100, 60, bgAlpha);
-    // this.x is the horizontal CENTER of the panel; rect() draws from the
-    // top-left corner, so offset by half the width to keep it fully on-screen.
-    rect(this.x - this.w / 2, this.y, this.w, this.currentH, 24);
+    rectMode(CORNER);
+    textFont('sans-serif');
+    fill(255, 246, 226, fish ? 250 : 220);
+    stroke(120, 96, 58, fish ? 230 : 150);
+    strokeWeight(1.5);
+    rect(left, top, this.w, this.currentH, 16);
 
-    fill(50);
-    textAlign(LEFT, TOP);
-    textSize(22);
-    text('Selected Fish', this.x - 64, this.y + 24);
+    noStroke();
+    fill(48, 32, 12);
+    textAlign(LEFT, CENTER);
+    textSize(18);
+    text('Selected Fish', left + 16, top + 26);
 
     if (fish) {
-      const lineHeight = 20;
-      const leftX  = this.x - this.w / 2 + 80;
-      const rightX = this.x + 30;
-      let   rowY   = this.y + 60;
-
       const stats = [
-        ['Name',        fish.name],
-        ['State',       fish.state],
-        ['Energy',      fish.energy.toFixed(1)],
-        ['Health',      fish.health.toFixed(1)],
-        ['Size',        fish.size.toFixed(2)],
-        ['Age',         fish.age.toFixed(0)],
-        ['Speed',       fish.speed.toFixed(2)],
-        ['Size',        fish.size.toFixed(2)],
-        ['Aggression',  (fish.aggression*100).toFixed(1) + '%'],
-        ['Diet',        fish.diet],
-        ['Salinity',    `${fish.salinityPreference.toFixed(1)}%`],
-        ['Tolerance',   `±${fish.salinityTolerance.toFixed(1)}`],
-        ['Alive',       fish.alive ? 'Yes' : 'No']
+        ['Name', fish.name],
+        ['State', fish.state],
+        ['Energy', fish.energy.toFixed(1)],
+        ['Health', fish.health.toFixed(1)],
+        ['Size', fish.size.toFixed(1)],
+        ['Age', fish.age.toFixed(0)],
+        ['Speed', fish.speed.toFixed(2)],
+        ['Aggression', `${Math.round(fish.aggression * 100)}%`],
+        ['Diet', fish.diet],
+        ['Salinity', `${Math.round(fish.salinityPreference)}%`],
+        ['Tolerance', `±${fish.salinityTolerance.toFixed(1)}`],
+        ['Alive', fish.alive ? 'Yes' : 'No']
       ];
 
+      const rowH = 26;
+      let rowY = top + 64;
+      const labelX = left + 16;
+      const valueX = left + this.w - 16;
       textSize(14);
+
       for (const [label, value] of stats) {
-        fill(70);   textSize(17); text(label + ':', leftX, rowY);
-        fill(30);   textSize(12); text(value,     rightX, rowY);
-        rowY += lineHeight;
+        if (rowY > top + this.currentH - 12) break;
+        textAlign(LEFT, CENTER);
+        fill(78, 52, 24);
+        text(label, labelX, rowY);
+        textAlign(RIGHT, CENTER);
+        fill(28, 18, 8);
+        text(String(value), valueX, rowY);
+        rowY += rowH;
       }
     } else {
-      textSize(16);
-      fill(120);
-      text('Click a fish to see stats.', this.x - 96, this.y + 80);
+      fill(110, 78, 40);
+      textAlign(LEFT, TOP);
+      textSize(14);
+      text('Click a fish to see stats.', left + 16, top + 52);
     }
     pop();
   }
