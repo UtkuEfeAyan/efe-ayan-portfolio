@@ -348,15 +348,24 @@ spawnButton.mousePressed(spawnRandomFishFromJSON);
   
 
   // ---------- RIGHT-HAND FISH STATS PANEL ----------
-  // Anchored to the top-right corner with a small margin so it never spills
-  // past the edge of the canvas. this.x is the horizontal CENTER of the panel.
-  const panelMargin = 24;
-  const panelW = 300;
-  sidePanel = new SidePanel(width - panelMargin - panelW / 2, 10, panelW, height - 300);
+  placeSidePanel();
 
   // ---------- Almanac ----------
   almanac = new Almanac();
   almanac.setup();
+}
+
+function placeSidePanel() {
+  const panelW = Math.min(280, Math.max(230, width * 0.26));
+  const panelMargin = 14;
+  sidePanel = new SidePanel(width - panelMargin - panelW / 2, 12, panelW);
+}
+
+function placeCloneButton() {
+  if (!cloneFishBtn || !sidePanel) return;
+  const left = sidePanel.x - sidePanel.w / 2;
+  cloneFishBtn.position(left + sidePanel.w - 124, sidePanel.y + 10);
+  cloneFishBtn.size(108, 30);
 }
 //nclonign button on side pame;
 function cloneSelectedFish(fish) {
@@ -388,19 +397,23 @@ function showCustomFishPanel(traits) {
 
   customFishPanel = createDiv();
   customFishPanel.class('custom-fish-panel');
-  customFishPanel.position(windowWidth / 2 - 210, windowHeight / 2 - 480);
-  customFishPanel.style('width', '480px');
-  customFishPanel.style('height', '960px');
-  customFishPanel.style('background', '#fff8f0'); // matches your .control-panel
+  customFishPanel.style('background', '#fff8f0');
   customFishPanel.style('border', '2px solid #deb887');
   customFishPanel.style('border-radius', '16px');
-  customFishPanel.style('padding', '28px 24px 14px 24px');
+  customFishPanel.style('padding', '28px 24px 18px 24px');
   customFishPanel.style('box-shadow', '0 0 28px #b97a5677');
   customFishPanel.style('z-index', '10001');
   customFishPanel.style('position', 'fixed');
+  customFishPanel.style('left', '50%');
+  customFishPanel.style('top', '50%');
+  customFishPanel.style('transform', 'translate(-50%, -50%)');
+  customFishPanel.style('width', 'min(440px, calc(100vw - 32px))');
+  customFishPanel.style('max-height', 'min(86vh, 720px)');
+  customFishPanel.style('overflow', 'auto');
   customFishPanel.style('display', 'flex');
   customFishPanel.style('flex-direction', 'column');
   customFishPanel.style('gap', '8px');
+  customFishPanel.style('box-sizing', 'border-box');
 
   // Close button
   let closeBtn = createButton('×');
@@ -466,6 +479,8 @@ function showCustomFishPanel(traits) {
     div.style('color', '#5c3200');
     input.parent(customFishPanel);
     input.style('margin-bottom', '8px');
+    input.style('width', '100%');
+    input.style('box-sizing', 'border-box');
     customFishInputs[key] = input;
   }
 
@@ -530,11 +545,20 @@ function createCustomFish() {
 
 
 function draw() {
-  // Pause the game if the almanac is visible
+  // Pause the game if the almanac is visible. Redraw the tank without the
+  // stats panel so that panel does not stay stuck behind the book.
   if (almanac.visible) {
+    tankbackground();
+    for (let fish of fishArray) {
+      if (fish.alive) fish.display();
+    }
+    drawFeeder();
+    displayfishcount();
     almanac.display();
+    if (cloneFishBtn) cloneFishBtn.hide();
     return;
   }
+  if (cloneFishBtn) cloneFishBtn.show();
   tickSpeed = tickSlider.value();
   salinityLevel = salinitySlider.value();
   tankbackground();
@@ -581,8 +605,7 @@ function draw() {
     cloneFishBtn.elt.addEventListener('mousedown', (e) => {
       e.stopPropagation();
     });
-    cloneFishBtn.position(width - 190, 90); // Adjust X/Y as needed!
-    cloneFishBtn.size(120, 34);
+    placeCloneButton();
     cloneFishBtn.style('font-size', '15px');
     cloneFishBtn.style('background', '#50ba77');
     cloneFishBtn.style('color', '#fff');
@@ -592,6 +615,9 @@ function draw() {
     cloneFishBtn.mousePressed(() => {
       cloneSelectedFish(selectedFish);
     });
+    placeCloneButton();
+  } else if (cloneFishBtn && selectedFish) {
+    placeCloneButton();
   } else if (!selectedFish && cloneFishBtn) {
     cloneFishBtn.remove();
     cloneFishBtn = null;
@@ -741,7 +767,7 @@ function mouseReleased() {
 //SID E PANEL STUFF
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
-  const panelMargin = 24;
-  const panelW = 300;
-  sidePanel = new SidePanel(width - panelMargin - panelW / 2, 10, panelW, height - 300);
+  placeSidePanel();
+  placeCloneButton();
+  if (almanac) almanac.layoutButton();
 }

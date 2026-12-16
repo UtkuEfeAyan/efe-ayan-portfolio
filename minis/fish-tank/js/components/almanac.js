@@ -1,258 +1,267 @@
 // almanac.js
 class Almanac {
-    constructor() {
-        this.visible = false;
-        this.page = 0;
-        this.entriesPerPage = 6;
-        this.button = null;
-        this.titleFontSize = 24;
-        this.bodyFontSize = 14;
-        this.padding = 15;
-        this.entryWidth = 280;
-        this.entryHeight = 180;
-        this.lastPageChange = 0; // Timestamp of last page change
-        this.pageChangeCooldown = 300; // 300ms cooldown between page changes
-        this.buttonX = 100;
-        this.buttonY = 500;
-        this.buttonBaseSize = 200;
-        this.buttonHoverSize = 450;
-        this.buttonCurrentSize = this.buttonBaseSize;
-    }
-     preload() {
+  constructor() {
+    this.visible = false;
+    this.page = 0;
+    this.entriesPerPage = 6;
+    this.button = null;
+    this.lastPageChange = 0;
+    this.pageChangeCooldown = 300;
+    this.layout = null;
+  }
+
+  preload() {
     almanacButtonImage = loadImage('assets/fishalmanac.png');
-    }
-  
-    setup() {
+  }
+
+  setup() {
     this.button = createImg('assets/fishalmanac.png', 'Open Almanac');
-    this.button.addClass('almanac-btn');      
-this.button.position(this.buttonX, this.buttonY);
-this.button.size(200, 200);              
-this.button.mousePressed(() => this.toggle());
-    this.button.position(this.buttonX, this.buttonY);
-    this.button.size(this.buttonBaseSize, this.buttonBaseSize);
+    this.button.addClass('almanac-btn');
     this.button.mousePressed(() => this.toggle());
     this.button.style('cursor', 'pointer');
+    this.layoutButton();
+  }
+
+  layoutButton() {
+    if (!this.button) return;
+    const size = Math.round(Math.min(150, Math.max(108, Math.min(width, height) * 0.16)));
+    this.button.size(size, size);
+    this.button.position(18, Math.max(12, height - size - 16));
+    if (this.visible) this.button.hide();
+    else this.button.show();
+  }
+
+  toggle() {
+    this.visible = !this.visible;
+    this.page = 0;
+    this.lastPageChange = millis();
+    this.layoutButton();
+  }
+
+  update() {}
+
+  measure() {
+    const margin = 16;
+    const panelW = Math.min(width - margin * 2, 980);
+    const panelH = Math.min(height - margin * 2, height * 0.94);
+    const headerH = 52;
+    const footerH = 58;
+    const pad = 14;
+    const contentW = panelW - pad * 2;
+    const contentH = panelH - headerH - footerH;
+    const cols = contentW >= 640 ? 2 : 1;
+    let rows = 3;
+    const gap = 10;
+    let cardH = (contentH - gap * (rows - 1)) / rows;
+    if (cardH < 156) {
+      rows = 2;
+      cardH = (contentH - gap * (rows - 1)) / rows;
+    }
+    const cardW = (contentW - gap * (cols - 1)) / cols;
+    this.entriesPerPage = cols * rows;
+    const totalPages = Math.max(1, Math.ceil(fishArray.length / this.entriesPerPage));
+    if (this.page > totalPages - 1) this.page = totalPages - 1;
+    if (this.page < 0) this.page = 0;
+
+    this.layout = {
+      panelW, panelH, headerH, footerH, pad, gap, cols, rows, cardW, cardH,
+      panelX: width / 2,
+      panelY: height / 2,
+      contentLeft: width / 2 - panelW / 2 + pad,
+      contentTop: height / 2 - panelH / 2 + headerH,
+      totalPages
+    };
+  }
+
+  display() {
+    if (!this.visible || fishArray.length === 0) return;
+    this.measure();
+    const L = this.layout;
+
+    push();
+    rectMode(CENTER);
+    textFont('sans-serif');
+    fill(246, 236, 214);
+    stroke(168, 132, 86);
+    strokeWeight(3);
+    rect(L.panelX, L.panelY, L.panelW, L.panelH, 18);
+
+    noStroke();
+    fill(48, 32, 12);
+    textAlign(CENTER, CENTER);
+    textSize(26);
+    text(`Current Fish: ${fishArray.length}`, L.panelX, L.panelY - L.panelH / 2 + L.headerH / 2);
+
+    this.displayFishEntries();
+    this.displayPageNavigation();
+    pop();
+  }
+
+  displayFishEntries() {
+    const L = this.layout;
+    const startIdx = this.page * this.entriesPerPage;
+    const endIdx = Math.min(startIdx + this.entriesPerPage, fishArray.length);
+
+    for (let i = startIdx; i < endIdx; i++) {
+      const fish = fishArray[i];
+      const slot = i - startIdx;
+      const col = slot % L.cols;
+      const row = Math.floor(slot / L.cols);
+      const cx = L.contentLeft + L.cardW / 2 + col * (L.cardW + L.gap);
+      const cy = L.contentTop + L.cardH / 2 + row * (L.cardH + L.gap);
+      this.displayFishEntry(fish, cx, cy, L.cardW, L.cardH);
+    }
+  }
+
+  displayFishEntry(fish, x, y, cardW, cardH) {
+    if (fish.diet === 'carnivore') fill(255, 228, 228);
+    else fill(226, 246, 226);
+    stroke(196, 168, 140);
+    strokeWeight(1.5);
+    rectMode(CENTER);
+    rect(x, y, cardW, cardH, 10);
+
+    const left = x - cardW / 2;
+    const top = y - cardH / 2;
+    const inner = 12;
+
+    noStroke();
+    fill(42, 28, 12);
+    textAlign(LEFT, CENTER);
+    textStyle(BOLD);
+    textSize(16);
+    const title = fish.name || 'Fish';
+    text(title, left + inner, top + 16);
+    textStyle(NORMAL);
+
+    const sprite = Math.min(46, cardH * 0.4);
+    const reach = fish.size * 0.55 + (fish.finSize || 0);
+    const scaleFit = Math.min(sprite / Math.max(fish.size, 8), (sprite * 0.92) / Math.max(reach, 8));
+    push();
+    translate(left + inner + sprite * 0.55, top + 36 + sprite / 2);
+    scale(scaleFit);
+    this.drawMiniFish(fish);
+    pop();
+
+    const stats = [
+      `Age  ${floor(fish.age / 10)}`,
+      `Energy  ${floor(fish.energy)}`,
+      `Health  ${floor(fish.health)}`,
+      `Speed  ${fish.speed.toFixed(1)}`,
+      `Size  ${fish.size.toFixed(1)}`,
+      `Aggression  ${Math.round(fish.aggression * 100)}%`,
+      `Diet  ${fish.diet}`,
+      `Salinity  ${Math.round(fish.salinityPreference)}% ±${Math.round(fish.salinityTolerance)}`
+    ];
+
+    const statLeft = left + inner + sprite + 14;
+    const statRight = x + cardW / 2 - inner;
+    const statTop = top + 34;
+    const statH = cardH - 44;
+    const lineH = Math.min(16, statH / stats.length);
+    textSize(Math.max(11, lineH - 3));
+    textAlign(LEFT, CENTER);
+    fill(36, 28, 18);
+
+    drawingContext.save();
+    drawingContext.beginPath();
+    drawingContext.rect(statLeft, top + 28, Math.max(8, statRight - statLeft), cardH - 36);
+    drawingContext.clip();
+    for (let i = 0; i < stats.length; i++) {
+      const rowY = statTop + lineH * i + lineH / 2;
+      text(stats[i], statLeft, rowY);
+    }
+    drawingContext.restore();
+  }
+
+  drawMiniFish(fish) {
+    push();
+    fill(fish.color);
+    noStroke();
+    ellipse(0, 0, fish.size, fish.size * 0.6);
+    fill(lerpColor(fish.color, color(255), 0.2));
+    ellipse(fish.size * 0.25, 0, fish.size * 0.5, fish.size * 0.5 * 0.6);
+    fill(lerpColor(fish.color, color(255), 0.5));
+    triangle(
+      -fish.size / 2, 0,
+      -fish.size / 2 - fish.finSize, -fish.size / 6,
+      -fish.size / 2 - fish.finSize, fish.size / 6
+    );
+    fill(lerpColor(fish.color, color(255, 255, 255), 0.3));
+    beginShape();
+    vertex(-fish.size * 0.1, -fish.size * 0.3);
+    bezierVertex(
+      0, -fish.size * 0.7,
+      fish.finSize * 0.5, -fish.size * 0.7,
+      fish.size * 0.2, -fish.size * 0.3
+    );
+    endShape(CLOSE);
+    fill(lerpColor(fish.color, color(0, 0, 0), 0.2));
+    ellipse(0, fish.size * 0.25, fish.finSize * 0.7, fish.finSize * 0.3);
+    fill(255);
+    ellipse(fish.size * 0.18, -fish.size * 0.1, fish.size * 0.13);
+    fill(0);
+    ellipse(fish.size * 0.18, -fish.size * 0.1, fish.size * 0.07);
+    if (fish.aggression > 0.5) {
+      stroke(60, 30, 30);
+      strokeWeight(3);
+      line(
+        fish.size * 0.13, -fish.size * 0.18,
+        fish.size * 0.23, -fish.size * 0.14
+      );
+      noStroke();
+    }
+    pop();
+  }
+
+  canChangePage() {
+    return millis() - this.lastPageChange > this.pageChangeCooldown;
+  }
+
+  displayPageNavigation() {
+    const L = this.layout;
+    const footerY = L.panelY + L.panelH / 2 - L.footerH / 2;
+    const prevX = L.panelX - L.panelW / 2 + 62;
+    const closeX = L.panelX + L.panelW / 2 - 54;
+    const nextX = closeX - 96;
+
+    if (this.page > 0 && this.drawButton(prevX, footerY, 'Previous', 96, 34) && this.canChangePage()) {
+      this.page--;
+      this.lastPageChange = millis();
     }
 
-  
-    toggle() {
-        this.visible = !this.visible;
-        this.page = 0; // Reset to first page when opening
-        this.lastPageChange = millis(); // Reset cooldown when opening
-    }
-   update() {
-    
-}
+    fill(48, 32, 12);
+    noStroke();
+    textSize(14);
+    textAlign(CENTER, CENTER);
+    text(`Page ${this.page + 1} of ${L.totalPages}`, (prevX + 70 + nextX - 46) / 2, footerY);
 
-    display() {
-        if (!this.visible || fishArray.length === 0) return;
-
-        // Draw almanac window
-        fill(240, 230, 200);
-        stroke(180);
-        strokeWeight(3);
-        rect(width/2, height/2, width*0.4, height*0.9, 20);
-
-        // Title and fish count
-        fill(50);
-        noStroke();
-        textSize(32);
-        textAlign(CENTER, CENTER);
-        text(`Current Fish: ${fishArray.length}`, width/2, height*0.1);
-
-        // Display current page of fish entries
-        this.displayFishEntries();
-        
-        // Page navigation
-        this.displayPageNavigation();
-        
-        // Close button
-        if (this.drawButton(width/2, height/2 + height*0.425, "Close", 80, 40)) {
-            this.visible = false;
-        }
+    if (this.page < L.totalPages - 1 && this.drawButton(nextX, footerY, 'Next', 76, 34) && this.canChangePage()) {
+      this.page++;
+      this.lastPageChange = millis();
     }
-  
-    displayFishEntries() {
-        let cols = 2;
-        let startY = height/2 - height*0.25;
-        let entrySpacing = this.entryHeight + this.padding;
-        
-        // Calculate start and end indices for current page
-        let startIdx = this.page * this.entriesPerPage;
-        let endIdx = min(startIdx + this.entriesPerPage, fishArray.length);
-        
-        for (let i = startIdx; i < endIdx; i++) {
-            let fish = fishArray[i];
-            let col = (i - startIdx) % cols;
-            let row = floor((i - startIdx) / cols);
-            
-            let x = width/2 - this.entryWidth/2 - this.padding/2 + col * (this.entryWidth + this.padding);
-            let y = startY + row * entrySpacing;
-            
-            this.displayFishEntry(fish, x, y);
-        }
-    }
-  
-    displayFishEntry(fish, x, y) {
-        // Entry background with different color for carnivores/herbivores
-        if (fish.diet === "carnivore") {
-            fill(255, 230, 230); // Light red
-        } else {
-            fill(230, 255, 230); // Light green
-        }
-        
-        stroke(200);
-        strokeWeight(2);
-        rect(x, y, this.entryWidth, this.entryHeight, 10);
-        
-        // Fish ID/name
-        fill(50);
-        textSize(this.titleFontSize);
-        textAlign(LEFT, TOP);
-        textFont('Segoe UI', this.titleFontSize);
-        textStyle(BOLD);
-        text(fish.name, x - this.entryWidth/2 + this.padding,
-            y - this.entryHeight/2 + this.padding);
-        textStyle(NORMAL);
 
-        
-        // Fish sprite
-        push();
-        translate(x - this.entryWidth/2 + this.padding + 40, y - this.entryHeight/2 + this.padding + 40);
-        scale(0.4);
-        this.drawMiniFish(fish);
-        pop();
-        
-        // Fish stats
-        textSize(this.bodyFontSize);
-        let statsY = y - this.entryHeight/2 + this.padding;
-        let stats = [
-            'Name: ' + fish.name,
-            `Age: ${floor(fish.age / 10)}` ,
-            `Energy: ${floor(fish.energy)}`,
-            `Health: ${floor(fish.health)}`,
-            `Speed: ${fish.speed.toFixed(1)}`,
-            `Size: ${fish.size.toFixed(1)}`,
-            `Aggression: ${fish.aggression.toFixed(1) * 100} %`,
-            `Diet: ${fish.diet}`,
-            `Salinity: ${fish.salinityPreference.toFixed(0)}% ±${fish.salinityTolerance.toFixed(0)}`
-        ];
-        
-        for (let stat of stats) {
-            text(stat, x - this.entryWidth/2 + this.padding + 100, statsY);
-            statsY += 16;
-        }
-        
+    if (this.drawButton(closeX, footerY, 'Close', 76, 34)) {
+      this.visible = false;
+      this.layoutButton();
+    }
+  }
 
-    }
-  
-    //Prob would be best to access the drawing logic from fishclass.js for reusability
-    drawMiniFish(fish) {
-        push();
-        
-        // Body
-        fill(fish.color);
-        noStroke();
-        ellipse(0, 0, fish.size, fish.size * 0.6);
-        
-        // Head
-        fill(lerpColor(fish.color, color(255), 0.2));
-        ellipse(fish.size * 0.25, 0, fish.size * 0.5, fish.size * 0.5 * 0.6);
-        
-        // Tail
-        fill(lerpColor(fish.color, color(255), 0.5));
-        triangle(
-            -fish.size/2, 0,
-            -fish.size/2 - fish.finSize, -fish.size/6,
-            -fish.size/2 - fish.finSize, fish.size/6
-        );
-
-        // Top fin
-        fill(lerpColor(fish.color, color(255,255,255), 0.3));
-        beginShape();
-        vertex(-fish.size * 0.1, -fish.size * 0.3);
-        bezierVertex(
-            0, -fish.size * 0.7,
-            fish.finSize * 0.5, -fish.size * 0.7,
-            fish.size * 0.2, -fish.size * 0.3
-        );
-        endShape(CLOSE);
-
-        // Bottom fin
-        fill(lerpColor(fish.color, color(0,0,0), 0.2));
-        ellipse(0, fish.size * 0.25, fish.finSize * 0.7, fish.finSize * 0.3);
-        
-        // Eye
-        fill(255);
-        ellipse(fish.size * 0.18, -fish.size * 0.1, fish.size * 0.13);
-        fill(0);
-        ellipse(fish.size * 0.18, -fish.size * 0.1, fish.size * 0.07);
-        
-        // Aggression eyebrow
-        if (fish.aggression > 0.5) {
-            stroke(60, 30, 30);
-            strokeWeight(3);
-            line(
-                fish.size * 0.13, -fish.size * 0.18,
-                fish.size * 0.23, -fish.size * 0.14
-            );
-            noStroke();
-        }
-        
-        pop();
-    }
-  
-    canChangePage() {
-        // Check if enough time has passed since last page change
-        return millis() - this.lastPageChange > this.pageChangeCooldown;
-    }
-  
-    displayPageNavigation() {
-        let totalPages = ceil(fishArray.length / this.entriesPerPage);
-        if (totalPages <= 1) return;
-        
-        // Previous button
-        if (this.page > 0) {
-            let prevPressed = this.drawButton(width/2 - 100, height/2 + height*0.425, "Previous", 60, 40);
-            if (prevPressed && this.canChangePage()) {
-                this.page--;
-                this.lastPageChange = millis();
-            }
-        }
-        
-        // Page indicator
-        fill(50);
-        textSize(16);
-        textAlign(CENTER, CENTER);
-        text(`Page ${this.page + 1} of ${totalPages}`, width/2, height/2 + height*0.35);
-        
-        // Next button
-        if (this.page < totalPages - 1) {
-            let nextPressed = this.drawButton(width/2 + 100, height/2 + height*0.425, "Next", 60, 40);
-            if (nextPressed && this.canChangePage()) {
-                this.page++;
-                this.lastPageChange = millis();
-            }
-        }
-    }
-  
-    drawButton(x, y, label, w = 100, h = 30) {
-        let over = mouseX > x - w/2 && mouseX < x + w/2 && 
-                  mouseY > y - h/2 && mouseY < y + h/2;
-        
-        fill(180, 115, 100)
-        stroke(180, 90, 80);
-        strokeWeight(2);
-        rect(x, y, w, h, 5);
-        
-        fill(50);
-        noStroke();
-        textSize(14);
-        textAlign(CENTER, CENTER);
-        text(label, x, y);
-        
-        return over && mouseIsPressed;
-    }
+  drawButton(x, y, label, w = 100, h = 30) {
+    const over = mouseX > x - w / 2 && mouseX < x + w / 2 &&
+                 mouseY > y - h / 2 && mouseY < y + h / 2;
+    fill(over ? 214 : 186, 132, 96);
+    stroke(140, 78, 48);
+    strokeWeight(1.5);
+    rectMode(CENTER);
+    rect(x, y, w, h, 8);
+    fill(48, 24, 10);
+    noStroke();
+    textSize(13);
+    textAlign(CENTER, CENTER);
+    text(label, x, y);
+    return over && mouseIsPressed;
+  }
 }
 
 let almanac = new Almanac();
